@@ -1,6 +1,19 @@
 # BeamNG.drive
 
-The BeamNG mod (`g27bridge.zip`, source in `mod/`) computes the steering force of the car you're driving and sends it to the bridge on your own PC (UDP, `127.0.0.1:4445`). It uses the same signal as BeamNG's built-in FFB: how far the steering rack lags the position your steering input asks for. It samples that on every physics step (2 kHz) and averages it over each send, so the rack's high-frequency buzz doesn't turn into noise in the wheel.
+The BeamNG mod (`g27bridge.zip`, source in `mod/`) sends the steering force of the car you're driving to the bridge on your own PC (UDP, `127.0.0.1:4445`).
+
+Without Logitech's driver, BeamNG can't use the G27 for force feedback, so its own FFB never runs. The mod registers a virtual FFB device instead (`hydros.enableVirtualWheel`), which runs BeamNG's complete FFB pipeline and hands the finished force to the mod at 200 Hz. That includes everything BeamNG does to keep the steering stable:
+
+- it predicts the wheel position between frames
+- smoothing (BeamNG's default setting, 150)
+- damping fitted to each car's measured steering stiffness
+- a soft limit near full force instead of a hard clip
+- the low-speed reduction
+- the soft lock at the end of the car's steering range
+
+Some cars have a very stiff steering force: the scintilla's is 13× the default, so about 1° of rack lag asks for full torque. Without these steps, cars like that shake the wheel hard at speed.
+
+If a game version lacks that hook, the mod falls back to the raw signal the pipeline starts from: how far the steering rack lags the position your steering input asks for, sampled on every physics step and averaged per send. The status line shows which mode is running (`bng` or `raw`).
 
 Do the general setup in the [main README](../../../README.md) first (driver removal, Python install).
 
@@ -10,7 +23,7 @@ Copy `g27bridge/apps/beamng/g27bridge.zip` (don't unzip it) into your BeamNG use
 
 If you edit the Lua in `mod/`, re-zip it so that `lua/` is at the top of the zip.
 
-**Updating:** replace the zip in your `mods` folder when you update this repo, then reload the vehicle (`Ctrl+R`). Copies of the mod from before the `G27B2` packet read the wrong beam and give no real force: the bridge ignores them, holds a plain centering spring, and says `OLD MOD` in the status line.
+**Updating:** replace the zip in your `mods` folder when you update this repo, then reload the vehicle (`Ctrl+R`). Older copies of the mod (`G27B2` packet) still work but send the raw force. Copies from before `G27B2` read the wrong beam and give no real force: the bridge ignores them, holds a plain centering spring, and says `OLD MOD` in the status line.
 
 ## 2. Bind the controls
 
@@ -26,7 +39,11 @@ Run the bridge first (step 3) so the wheel is in native mode before you bind any
 python -m g27bridge beamng          (or double-click start_beamng.bat)
 ```
 
-The status line shows `ffb` (the game's steering force, where 100% is BeamNG's full torque at its default FFB strength of 100) and its `peak`. Tune the weight with `+`/`-` (`strength`). Below 5 km/h the force is scaled down to 10% at standstill, as BeamNG does by default, so tyre scrub doesn't fight you when parking.
+The status line shows the mode (`bng` = BeamNG's FFB pipeline, `raw` = fallback), `ffb` (the game's steering force, where 100% is BeamNG's full torque at its default FFB strength of 100) and its `peak`. Tune the weight with `+`/`-` (`strength`). Below 5 km/h the force is scaled down to 10% at standstill, as BeamNG does by default, so tyre scrub doesn't fight you when parking.
+
+In `bng` mode BeamNG already damps the wheel, so the bridge's own `damping` adds to it. If the wheel feels heavy or slow to return, lower it with `[`.
+
+After you reset or reload a car, or pause for a moment, BeamNG raises the force limit back to full over up to 10 seconds so it doesn't kick. That's normal.
 
 ## BeamNG settings (`config/beamng.json`)
 

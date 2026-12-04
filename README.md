@@ -134,7 +134,7 @@ start_beamng.bat      double-click launcher for BeamNG
    - `poll()`: return the newest `Frame` or `None`. Must not block: it's called every ~2 ms.
    - `status(frame)`: optional text for the start of the status line.
    - `close()`.
-3. Each `Frame` has `force` (±1.0 = full torque at strength 1, using the G27's sign convention; `None` = hold the centering spring), `steer_vel` (steering input −1..1 per second; only used for damping if the wheel position can't be read), `rpm_frac` (0–1 of redline, for LEDs) and `speed` (m/s, firms up the fallback spring).
+3. Each `Frame` has `force` (±1.0 = full torque at strength 1, positive turns the wheel right; `None` = hold the centering spring), `steer_vel` (steering input −1..1 per second; only used for damping if the wheel position can't be read), `rpm_frac` (0–1 of redline, for LEDs) and `speed` (m/s, firms up the fallback spring).
 4. Register it in `APPS` in `g27bridge/apps/__init__.py`. It then runs as `python -m g27bridge <name>`. Optionally add a `start_<name>.bat` alongside `start_beamng.bat`.
 
 The BeamNG adapter (`g27bridge/apps/beamng/adapter.py`) is a complete example.
